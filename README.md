@@ -1,6 +1,9 @@
 # PropHub — Nền tảng Tìm kiếm & Quản lý Bất động sản
 
-Ứng dụng web tìm kiếm, đăng tin, kiểm duyệt và đặt lịch xem bất động sản phục vụ đồ án học phần **Phát triển ứng dụng với J2EE (Spring Boot)**.
+Ứng dụng web tìm kiếm, đăng tin, kiểm duyệt và đặt lịch xem bất động sản phục vụ đồ án học phần **Phát triển ứng dụng với J2EE (Spring Boot)** — Trường Đại học Công nghệ TP. HCM (HUTECH).
+
+- **Website trực tuyến (Live Demo):** [https://prophub.tail3d1b90.ts.net](https://prophub.tail3d1b90.ts.net)
+- **Kho mã nguồn:** [https://github.com/caominhtien96/prophub-j2ee](https://github.com/caominhtien96/prophub-j2ee)
 
 ## 1. Công nghệ sử dụng
 
@@ -73,7 +76,9 @@ Khi khởi chạy lần đầu, hệ thống tự động tạo 3 tài khoản m
 | `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM` | *(trống)* | Cấu hình SMTP Server |
 | `REMEMBER_ME_KEY` | `prophub-dev-remember-me-secret-key` | Khóa ký cookie Remember-Me |
 
-## 6. Build Docker Image
+## 6. Triển khai Production (Google Cloud + Docker Compose + Tailscale Funnel)
 ```bash
-docker build -t prophub:latest .
+cp .env.example .env
+# Điền DB_PASSWORD, REMEMBER_ME_KEY và TS_AUTHKEY vào file .env
+docker compose -f docker-compose.prod.yml up -d --build
 ```

@@ -32,7 +32,8 @@ build/
 ### VS Code ###
 .vscode/
 
-### Project Runtime ###
+### Project Runtime & Internal Notes ###
 uploads/
 .env
 *.log
+plan.md

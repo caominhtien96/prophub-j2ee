@@ -38,9 +38,9 @@
 | :--- | :--- |
 | **Tên sản phẩm** | PropHub — Nền tảng tìm kiếm, đăng tin và đặt lịch xem bất động sản |
 | **Kho mã nguồn (GitHub)** | [https://github.com/caominhtien96/prophub-j2ee](https://github.com/caominhtien96/prophub-j2ee) |
-| **Website trực tuyến** | Chưa triển khai lên máy chủ trực tuyến (hỗ trợ chạy cục bộ nhanh qua Docker Compose + Maven Wrapper và đã đóng gói sẵn `Dockerfile` multi-stage để triển khai lên Render / Railway / VPS) |
-| **Công nghệ cốt lõi** | Java 21, Spring Boot 3.4.5, Spring Data JPA, Spring Security 6, Thymeleaf, Tailwind CSS, Leaflet.js, Chart.js, MySQL 8.4 |
-| **Cổng chạy cục bộ** | Ứng dụng Web: `http://localhost:8080` \| Adminer (Quản trị MySQL): `http://localhost:8081` |
+| **Website trực tuyến** | [https://prophub.tail3d1b90.ts.net](https://prophub.tail3d1b90.ts.net) *(Triển khai thực tế trên Google Cloud Compute Engine + Docker Compose + Tailscale Funnel HTTPS)* |
+| **Công nghệ cốt lõi** | Java 21, Spring Boot 3.4.5, Spring Data JPA, Spring Security 6, Thymeleaf, Tailwind CSS, Leaflet.js, Chart.js, MySQL 8.4, Docker, Tailscale Funnel |
+| **Môi trường chạy cục bộ** | Ứng dụng Web: `http://localhost:8080` \| Adminer (Quản trị MySQL): `http://localhost:8081` |
 
 ### Bảng tài khoản đăng nhập thử nghiệm (DataSeeder tự động khởi tạo)
 
@@ -656,7 +656,10 @@ flowchart TD
 prophub/
 ├── pom.xml                           # Khai báo Spring Boot 3.4.5, Java 21 và dependencies
 ├── docker-compose.yml                # Khởi chạy MySQL 8.4 + Adminer ở môi trường local
+├── docker-compose.prod.yml           # Triển khai production: MySQL 8.4 + PropHub + Tailscale Funnel
 ├── Dockerfile                        # Multi-stage build (Maven + Eclipse Temurin 21 JRE)
+├── .env.example                      # Mẫu biến môi trường triển khai (không chứa khóa bí mật)
+├── tailscale/serve.json              # Cấu hình Tailscale Funnel proxy HTTPS 443 -> prophub-app:8080
 ├── mvnw / mvnw.cmd                   # Maven Wrapper chạy không cần cài Maven global
 └── src/
     ├── main/
@@ -770,35 +773,42 @@ Hệ thống định nghĩa giao diện `FileStorageService` với 2 cài đặt
 
 ## 4.4. Quy trình triển khai ứng dụng trực tuyến
 
-Dự án đã được trang bị sẵn `Dockerfile` sử dụng kiến trúc **multi-stage build**:
-- **Stage 1 (`maven:3.9.9-eclipse-temurin-21-alpine`):** Tải thư viện và biên dịch đóng gói file `target/*.jar`.
-- **Stage 2 (`eclipse-temurin:21-jre-alpine`):** Chỉ chứa JRE 21 gọn nhẹ và chạy dưới tài khoản không đặc quyền (`USER prophub`) để tăng cường bảo mật.
+Nhóm đã triển khai thực tế hệ thống PropHub lên **Google Cloud Platform (Compute Engine)** tại đường dẫn công khai có chứng chỉ HTTPS hợp lệ: **[https://prophub.tail3d1b90.ts.net](https://prophub.tail3d1b90.ts.net)**.
 
-### Đóng gói và chạy bằng Docker
-```bash
-docker build -t prophub:latest .
-docker run -p 8080:8080 \
-  -e DB_HOST=<mysql-host> \
-  -e DB_NAME=prophub \
-  -e DB_USERNAME=<db-user> \
-  -e DB_PASSWORD=<strong-password> \
-  prophub:latest
-```
+### Kiến trúc đóng gói & triển khai
+- **Đóng gói ứng dụng (`Dockerfile` multi-stage):**
+  - **Stage 1 (`maven:3.9.9-eclipse-temurin-21-alpine`):** Tải thư viện và đóng gói file `target/*.jar`.
+  - **Stage 2 (`eclipse-temurin:21-jre-alpine`):** Chỉ chứa JRE 21 gọn nhẹ và chạy dưới tài khoản không đặc quyền (`USER prophub`) để tăng cường bảo mật.
+- **Hạ tầng máy chủ:** Máy ảo **Google Compute Engine** (`prophub-vm`, cấu hình `e2-medium` 2 vCPU / 4 GB RAM, Ubuntu 24.04 LTS, ổ đĩa 30 GB, vùng `asia-southeast1` Singapore).
+- **Cấp tên miền HTTPS công khai bằng Tailscale Funnel (`docker-compose.prod.yml` + `tailscale/serve.json`):**
+  - Chạy đồng bộ 3 container (`prophub-mysql`, `prophub-app`, `prophub-tailscale`) trên cùng mạng Docker nội bộ; không cần mở cổng `8080` ra ngoài Internet.
+  - Tailscale Funnel tự động cấp chứng chỉ TLS/SSL (Let's Encrypt) cho tên miền `prophub.tail3d1b90.ts.net` và chuyển tiếp lưu lượng HTTPS `:443` về `http://prophub-app:8080`.
+  - Trong `application.yml`, thuộc tính `server.forward-headers-strategy: native` được bật để Spring Boot và Spring Security xử lý chính xác các header `X-Forwarded-Proto` và `X-Forwarded-Host` khi chuyển hướng đăng nhập/đăng xuất qua HTTPS.
+- **Lệnh triển khai trên máy chủ VM:**
+  ```bash
+  git clone https://github.com/caominhtien96/prophub-j2ee.git
+  cd prophub-j2ee
+  cp .env.example .env   # Điền DB_PASSWORD, REMEMBER_ME_KEY, TS_AUTHKEY
+  docker compose -f docker-compose.prod.yml up -d --build
+  ```
 
-**Bảng 4.2:** Danh sách biến môi trường bảo mật khi triển khai lên Render / Railway / VPS Ubuntu.
+**Bảng 4.2:** Danh sách biến môi trường bảo mật khi triển khai thực tế (`.env` trên VM, không commit lên GitHub).
 
 | Biến môi trường | Mặc định (Dev) | Mục đích |
 | :--- | :--- | :--- |
-| `SERVER_PORT` | `8080` | Cổng lắng nghe của ứng dụng |
-| `DB_HOST`, `DB_PORT`, `DB_NAME` | `localhost`, `3306`, `prophub` | Địa chỉ máy chủ CSDL MySQL |
+| `PORT` / `SERVER_PORT` | `8080` | Cổng lắng nghe của ứng dụng |
+| `DB_HOST`, `DB_PORT`, `DB_NAME` | `localhost`, `3306`, `prophub` | Địa chỉ máy chủ CSDL MySQL (`mysql` trong Docker) |
 | `DB_USERNAME`, `DB_PASSWORD` | `root`, `prophub123` | Thông tin xác thực CSDL |
 | `SEED_ENABLED`, `SEED_DEFAULT_PASSWORD` | `true`, `Nhom17@2026` | Bật/tắt dữ liệu mẫu và mật khẩu khởi tạo |
 | `REMEMBER_ME_KEY` | `prophub-dev-...` | Khóa bí mật ký cookie Remember-Me |
-| `STORAGE_PROVIDER`, `UPLOAD_DIR` | `local`, `uploads` | Chọn chế độ lưu ảnh cục bộ hoặc `cloudinary` |
-| `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | *(trống)* | Thông tin xác thực dịch vụ Cloudinary |
+| `TS_HOSTNAME`, `TS_AUTHKEY` | `prophub`, *(từ `.env`)* | Tên node và khóa xác thực Tailscale Funnel |
+| `STORAGE_PROVIDER`, `UPLOAD_DIR` | `local`, `/app/uploads` | Lưu ảnh cục bộ trên Docker Volume hoặc `cloudinary` |
 | `MAIL_ENABLED`, `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD` | `false`, *(trống)* | Bật/cấu hình SMTP gửi email tự động |
 
-Sau khi triển khai, kiểm tra hoạt động bằng cách truy cập đường dẫn gốc `/` (phải trả về mã HTTP `200` kèm danh sách tin mẫu), kiểm tra đăng nhập các vai trò và xác nhận kết nối CSDL ổn định.
+### Kiểm tra tình trạng hoạt động trực tuyến
+- Kiểm tra trạng thái container: `docker ps` xác nhận cả `prophub-mysql (healthy)`, `prophub-app`, `prophub-tailscale` đều đang chạy ổn định.
+- Kiểm tra trạng thái Funnel: `docker exec prophub-tailscale tailscale funnel status` xác nhận `https://prophub.tail3d1b90.ts.net (Funnel on) -> http://prophub-app:8080`.
+- Kiểm tra truy cập thực tế: truy cập `https://prophub.tail3d1b90.ts.net` trả về trang chủ PropHub cùng đầy đủ dữ liệu mẫu, bản đồ Leaflet và xác thực tài khoản hoạt động bình thường.
 
 ---
 

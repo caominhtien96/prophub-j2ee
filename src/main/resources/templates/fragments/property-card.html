@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="vi"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<body>
+<div th:fragment="card(p, favoriteIds)"
+     class="group bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm hover:shadow-md transition flex flex-col">
+    <div class="relative aspect-[16/10] overflow-hidden bg-slate-100">
+        <a th:href="@{/properties/{id}(id=${p.id})}" class="block h-full w-full">
+            <img th:src="${p.primaryImageUrl}" th:alt="${p.title}"
+                 class="h-full w-full object-cover group-hover:scale-105 transition duration-300">
+        </a>
+        <div class="absolute top-3 left-3 flex items-center gap-1.5">
+            <span th:classappend="${p.listingType.name() == 'SALE'} ? 'bg-slate-900/90 text-white' : 'bg-teal-600/95 text-white'"
+                  class="rounded-lg px-2.5 py-1 text-xs font-semibold backdrop-blur-sm"
+                  th:text="${p.listingType.displayName}">Mua bán</span>
+            <span class="rounded-lg bg-white/90 px-2.5 py-1 text-xs font-medium text-slate-800 backdrop-blur-sm"
+                  th:text="${p.category.name}">Căn hộ</span>
+        </div>
+
+        <form sec:authorize="isAuthenticated()"
+              th:action="@{/favorites/toggle/{id}(id=${p.id})}" method="post"
+              class="absolute top-3 right-3">
+            <button type="submit" title="Lưu / Bỏ lưu tin"
+                    th:classappend="${favoriteIds != null and favoriteIds.contains(p.id)} ? 'bg-rose-500 text-white' : 'bg-white/90 text-slate-700 hover:text-rose-600'"
+                    class="h-8 w-8 rounded-full flex items-center justify-center shadow-sm transition">
+                <svg class="h-4 w-4" fill="currentColor" viewBox="0 0 24 24">
+                    <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+                </svg>
+            </button>
+        </form>
+    </div>
+
+    <div class="p-4 flex-1 flex flex-col">
+        <div class="flex items-baseline justify-between gap-2">
+            <span class="text-lg font-bold text-teal-700"
+                  th:text="${@formatUtil.formatPrice(p.price, p.listingType)}">5.2 tỷ</span>
+            <span class="text-xs font-medium text-slate-500"
+                  th:text="${p.area + ' m²'}">82.5 m²</span>
+        </div>
+
+        <a th:href="@{/properties/{id}(id=${p.id})}"
+           class="mt-1.5 font-semibold text-slate-900 hover:text-teal-700 transition line-clamp-2 text-sm leading-snug"
+           th:text="${p.title}">Tiêu đề bất động sản</a>
+
+        <p class="mt-2 text-xs text-slate-500 truncate"
+           th:text="${p.address + ', ' + p.district + ', ' + p.city}">Địa chỉ</p>
+
+        <div class="mt-auto pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+            <div class="flex items-center gap-3">
+                <span th:if="${p.bedrooms != null and p.bedrooms > 0}" th:text="${p.bedrooms + ' PN'}">2 PN</span>
+                <span th:if="${p.bathrooms != null and p.bathrooms > 0}" th:text="${p.bathrooms + ' WC'}">2 WC</span>
+            </div>
+            <span th:text="${p.viewsCount + ' lượt xem'}">0 lượt xem</span>
+        </div>
+    </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="vi"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head>
+    <title>Kiểm duyệt tin đăng</title>
+</head>
+<body>
+<section layout:fragment="content" class="max-w-7xl mx-auto py-8 px-4 sm:px-6 lg:px-8">
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
+        <div>
+            <h1 class="text-2xl font-bold text-slate-900">Kiểm duyệt tin bất động sản</h1>
+            <p class="text-sm text-slate-500 mt-1">
+                Hiện có <strong class="text-amber-600" th:text="${pendingCount}">0</strong> tin đang chờ phê duyệt
+            </p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+            <a th:href="@{/admin/dashboard}" class="rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">Dashboard</a>
+            <a th:href="@{/admin/users}" class="rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">Người dùng</a>
+            <a th:href="@{/admin/categories}" class="rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">Danh mục</a>
+            <a th:href="@{/admin/reports}" class="rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">Báo cáo vi phạm</a>
+        </div>
+    </div>
+
+    <!-- Filter tabs -->
+    <div class="flex flex-wrap gap-2 mb-5">
+        <a th:href="@{/admin/properties}"
+           th:classappend="${selectedStatus == null} ? 'bg-slate-900 text-white' : 'bg-white text-slate-700 border border-slate-200 hover:bg-slate-50'"
+           class="rounded-xl px-4 py-2 text-xs font-semibold transition">Tất cả</a>
+        <a th:each="st : ${statuses}"
+           th:href="@{/admin/properties(status=${st})}"
+           th:text="${st.displayName}"
+           th:classappend="${selectedStatus == st} ? 'bg-teal-600 text-white' : 'bg-white text-slate-700 border border-slate-200 hover:bg-slate-50'"
+           class="rounded-xl px-4 py-2 text-xs font-semibold transition">Trạng thái</a>
+    </div>
+
+    <div th:if="${properties.isEmpty()}" class="bg-white rounded-2xl border border-slate-200 p-10 text-center text-slate-500">
+        Không có tin đăng nào phù hợp với bộ lọc hiện tại.
+    </div>
+
+    <div th:unless="${properties.isEmpty()}" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="overflow-x-auto">
+            <table class="min-w-full divide-y divide-slate-200 text-sm">
+                <thead class="bg-slate-50 text-slate-600 text-xs uppercase">
+                <tr>
+                    <th class="px-5 py-3.5 text-left font-semibold">Tin đăng</th>
+                    <th class="px-4 py-3.5 text-left font-semibold">Người đăng</th>
+                    <th class="px-4 py-3.5 text-left font-semibold">Giá</th>
+                    <th class="px-4 py-3.5 text-left font-semibold">Trạng thái</th>
+                    <th class="px-5 py-3.5 text-right font-semibold">Kiểm duyệt</th>
+                </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                <tr th:each="p : ${properties.content}" class="hover:bg-slate-50/70">
+                    <td class="px-5 py-4">
+                        <div class="flex items-center gap-3">
+                            <img th:src="${p.primaryImageUrl}" alt="Ảnh" class="h-12 w-16 rounded-lg object-cover bg-slate-100 flex-shrink-0">
+                            <div>
+                                <a th:href="@{/properties/{id}(id=${p.id})}"
+                                   class="font-semibold text-slate-900 hover:text-teal-600 line-clamp-2"
+                                   th:text="${p.title}">Tiêu đề</a>
+                                <p class="text-xs text-slate-500" th:text="${p.category.name + ' · ' + p.district + ', ' + p.city}">Danh mục</p>
+                            </div>
+                        </div>
+                    </td>
+                    <td class="px-4 py-4">
+                        <div class="font-medium text-slate-800" th:text="${p.owner.fullName}">Môi giới</div>
+                        <div class="text-xs text-slate-500" th:text="${p.owner.email}">agent@prophub.vn</div>
+                    </td>
+                    <td class="px-4 py-4 whitespace-nowrap font-semibold text-teal-700"
+                        th:text="${@formatUtil.formatPrice(p.price, p.listingType)}">5 tỷ</td>
+                    <td class="px-4 py-4 whitespace-nowrap">
+                        <span th:switch="${p.status.name()}">
+                            <span th:case="'APPROVED'" class="inline-flex rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-800">Đã duyệt</span>
+                            <span th:case="'PENDING'" class="inline-flex rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-800">Chờ duyệt</span>
+                            <span th:case="'REJECTED'" class="inline-flex rounded-full bg-rose-100 px-2.5 py-0.5 text-xs font-semibold text-rose-800">Từ chối</span>
+                            <span th:case="'SOLD'" class="inline-flex rounded-full bg-indigo-100 px-2.5 py-0.5 text-xs font-semibold text-indigo-800">Đã giao dịch</span>
+                            <span th:case="*" class="inline-flex rounded-full bg-slate-200 px-2.5 py-0.5 text-xs font-semibold text-slate-700">Đã ẩn</span>
+                        </span>
+                    </td>
+                    <td class="px-5 py-4 text-right whitespace-nowrap">
+                        <div class="inline-flex items-center gap-2">
+                            <form th:if="${p.status.name() != 'APPROVED'}"
+                                  th:action="@{/admin/properties/{id}/approve(id=${p.id},status=${selectedStatus})}" method="post" class="inline">
+                                <button type="submit"
+                                        class="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700 transition">
+                                    Phê duyệt
+                                </button>
+                            </form>
+                            <form th:if="${p.status.name() != 'REJECTED'}"
+                                  th:action="@{/admin/properties/{id}/reject(id=${p.id},status=${selectedStatus})}" method="post" class="inline">
+                                <button type="submit"
+                                        class="rounded-lg bg-rose-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-rose-700 transition">
+                                    Từ chối
+                                </button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div th:if="${properties.totalPages > 1}" class="border-t border-slate-200 px-5 py-3.5 flex items-center justify-between text-sm">
+            <span class="text-slate-500">
+                Trang <strong th:text="${properties.number + 1}">1</strong> / <span th:text="${properties.totalPages}">1</span>
+            </span>
+            <div class="flex gap-2">
+                <a th:if="${properties.hasPrevious()}"
+                   th:href="@{/admin/properties(status=${selectedStatus},page=${properties.number - 1})}"
+                   class="rounded-lg border border-slate-300 px-3 py-1.5 hover:bg-slate-50">Trước</a>
+                <a th:if="${properties.hasNext()}"
+                   th:href="@{/admin/properties(status=${selectedStatus},page=${properties.number + 1})}"
+                   class="rounded-lg border border-slate-300 px-3 py-1.5 hover:bg-slate-50">Sau</a>
+            </div>
+        </div>
+    </div>
+</section>
+</body>
+</html>

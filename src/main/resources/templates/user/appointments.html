@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="vi"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head>
+    <title>Lịch hẹn xem nhà</title>
+</head>
+<body>
+<section layout:fragment="content" class="max-w-6xl mx-auto py-8 px-4 sm:px-6 lg:px-8">
+    <div class="mb-6">
+        <h1 class="text-2xl font-bold text-slate-900">Lịch hẹn xem nhà của tôi</h1>
+        <p class="text-sm text-slate-500 mt-1">Theo dõi trạng thái xác nhận lịch xem bất động sản từ môi giới</p>
+    </div>
+
+    <div th:if="${appointments.isEmpty()}" class="bg-white rounded-2xl border border-slate-200 p-14 text-center">
+        <p class="text-lg font-semibold text-slate-800">Bạn chưa có lịch hẹn xem nhà nào</p>
+        <p class="text-sm text-slate-500 mt-1">Mở trang chi tiết bất động sản bất kỳ để đặt lịch hẹn với môi giới.</p>
+        <a th:href="@{/properties}"
+           class="mt-5 inline-flex rounded-xl bg-slate-900 px-5 py-2.5 text-sm font-semibold text-white hover:bg-slate-800">
+            Tìm kiếm bất động sản
+        </a>
+    </div>
+
+    <div th:unless="${appointments.isEmpty()}" class="space-y-4">
+        <div th:each="ap : ${appointments}"
+             class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div class="flex items-start gap-4">
+                <img th:src="${ap.property.primaryImageUrl}" alt="Ảnh"
+                     class="h-20 w-28 rounded-xl object-cover bg-slate-100 flex-shrink-0">
+                <div>
+                    <a th:href="@{/properties/{id}(id=${ap.property.id})}"
+                       class="font-bold text-slate-900 hover:text-teal-700 line-clamp-2"
+                       th:text="${ap.property.title}">Tiêu đề</a>
+                    <p class="text-xs text-slate-500 mt-1">
+                        Thời gian hẹn:
+                        <strong class="text-slate-800" th:text="${#temporals.format(ap.appointmentTime, 'dd/MM/yyyy HH:mm')}">01/01/2026 09:00</strong>
+                    </p>
+                    <p class="text-xs text-slate-500 mt-0.5">
+                        Môi giới: <span class="font-medium text-slate-700" th:text="${ap.property.owner.fullName}">Môi giới</span>
+                        <span th:if="${ap.property.owner.phone != null}" th:text="' (' + ${ap.property.owner.phone} + ')'"></span>
+                    </p>
+                    <p th:if="${ap.note != null and !ap.note.isBlank()}" class="text-xs text-slate-600 mt-1 italic"
+                       th:text="'Ghi chú: ' + ${ap.note}">Ghi chú</p>
+                </div>
+            </div>
+
+            <div class="flex sm:flex-col items-end justify-between gap-2">
+                <span th:switch="${ap.status.name()}">
+                    <span th:case="'PENDING'" class="inline-flex rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-800">Chờ xác nhận</span>
+                    <span th:case="'CONFIRMED'" class="inline-flex rounded-full bg-emerald-100 px-3 py-1 text-xs font-semibold text-emerald-800">Đã xác nhận</span>
+                    <span th:case="'COMPLETED'" class="inline-flex rounded-full bg-indigo-100 px-3 py-1 text-xs font-semibold text-indigo-800">Hoàn thành</span>
+                    <span th:case="*" class="inline-flex rounded-full bg-rose-100 px-3 py-1 text-xs font-semibold text-rose-800">Đã hủy</span>
+                </span>
+
+                <form th:if="${ap.status.name() == 'PENDING' or ap.status.name() == 'CONFIRMED'}"
+                      th:action="@{/appointments/{id}/cancel(id=${ap.id})}" method="post"
+                      onsubmit="return confirm('Bạn có chắc chắn muốn hủy lịch hẹn này?');">
+                    <button type="submit"
+                            class="rounded-lg border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-medium text-rose-700 hover:bg-rose-100">
+                        Hủy lịch hẹn
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</section>
+</body>
+</html>

@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="vi"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head>
+    <title>Quản lý tin đăng</title>
+</head>
+<body>
+<section layout:fragment="content" class="max-w-7xl mx-auto py-8 px-4 sm:px-6 lg:px-8">
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
+        <div>
+            <h1 class="text-2xl font-bold text-slate-900">Tin bất động sản của tôi</h1>
+            <p class="text-sm text-slate-500 mt-1">Đăng mới, chỉnh sửa, ẩn tin hoặc đánh dấu đã giao dịch</p>
+        </div>
+        <div class="flex items-center gap-3">
+            <a th:href="@{/agent/appointments}"
+               class="rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50 transition">
+                Lịch hẹn khách đặt
+            </a>
+            <a th:href="@{/agent/properties/new}"
+               class="rounded-xl bg-teal-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-teal-700 transition shadow-sm">
+                + Đăng tin mới
+            </a>
+        </div>
+    </div>
+
+    <div th:if="${properties.isEmpty()}" class="bg-white rounded-2xl border border-slate-200 p-12 text-center">
+        <p class="text-slate-600 font-medium">Bạn chưa có tin bất động sản nào.</p>
+        <p class="text-sm text-slate-400 mt-1">Hãy bắt đầu đăng tin đầu tiên để tiếp cận hàng ngàn khách hàng tiềm năng.</p>
+        <a th:href="@{/agent/properties/new}"
+           class="mt-5 inline-flex rounded-xl bg-teal-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-teal-700 transition">
+            + Đăng tin ngay
+        </a>
+    </div>
+
+    <div th:unless="${properties.isEmpty()}" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="overflow-x-auto">
+            <table class="min-w-full divide-y divide-slate-200 text-sm">
+                <thead class="bg-slate-50 text-slate-600 text-xs uppercase">
+                <tr>
+                    <th class="px-5 py-3.5 text-left font-semibold">Bất động sản</th>
+                    <th class="px-4 py-3.5 text-left font-semibold">Giá / Diện tích</th>
+                    <th class="px-4 py-3.5 text-left font-semibold">Trạng thái</th>
+                    <th class="px-4 py-3.5 text-center font-semibold">Lượt xem</th>
+                    <th class="px-5 py-3.5 text-right font-semibold">Thao tác</th>
+                </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                <tr th:each="p : ${properties.content}" class="hover:bg-slate-50/70">
+                    <td class="px-5 py-4">
+                        <div class="flex items-center gap-3.5">
+                            <img th:src="${p.primaryImageUrl}" alt="Ảnh BĐS"
+                                 class="h-14 w-20 rounded-lg object-cover bg-slate-100 flex-shrink-0">
+                            <div class="min-w-0">
+                                <a th:href="@{/properties/{id}(id=${p.id})}"
+                                   class="font-semibold text-slate-900 hover:text-teal-600 line-clamp-2"
+                                   th:text="${p.title}">Tiêu đề</a>
+                                <p class="text-xs text-slate-500 mt-0.5"
+                                   th:text="${p.district + ', ' + p.city}">Khu vực</p>
+                            </div>
+                        </div>
+                    </td>
+                    <td class="px-4 py-4 whitespace-nowrap">
+                        <div class="font-semibold text-teal-700"
+                             th:text="${@formatUtil.formatPrice(p.price, p.listingType)}">5 tỷ</div>
+                        <div class="text-xs text-slate-500"
+                             th:text="${p.area + ' m² · ' + p.listingType.displayName}">80 m²</div>
+                    </td>
+                    <td class="px-4 py-4 whitespace-nowrap">
+                        <span th:switch="${p.status.name()}">
+                            <span th:case="'APPROVED'" class="inline-flex rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-800">Đã duyệt</span>
+                            <span th:case="'PENDING'" class="inline-flex rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-800">Chờ duyệt</span>
+                            <span th:case="'REJECTED'" class="inline-flex rounded-full bg-rose-100 px-2.5 py-0.5 text-xs font-semibold text-rose-800">Từ chối</span>
+                            <span th:case="'SOLD'" class="inline-flex rounded-full bg-indigo-100 px-2.5 py-0.5 text-xs font-semibold text-indigo-800">Đã giao dịch</span>
+                            <span th:case="*" class="inline-flex rounded-full bg-slate-200 px-2.5 py-0.5 text-xs font-semibold text-slate-700">Đã ẩn</span>
+                        </span>
+                    </td>
+                    <td class="px-4 py-4 text-center text-slate-600 font-medium" th:text="${p.viewsCount}">0</td>
+                    <td class="px-5 py-4 text-right whitespace-nowrap">
+                        <div class="inline-flex items-center gap-1.5">
+                            <a th:href="@{/agent/properties/{id}/edit(id=${p.id})}"
+                               class="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100">
+                                Sửa
+                            </a>
+                            <form th:if="${p.status.name() == 'APPROVED'}"
+                                  th:action="@{/agent/properties/{id}/status(id=${p.id})}" method="post" class="inline">
+                                <input type="hidden" name="status" value="SOLD">
+                                <button type="submit"
+                                        class="rounded-lg bg-indigo-50 px-2.5 py-1.5 text-xs font-medium text-indigo-700 hover:bg-indigo-100">
+                                    Đã bán/thuê
+                                </button>
+                            </form>
+                            <form th:if="${p.status.name() != 'HIDDEN'}"
+                                  th:action="@{/agent/properties/{id}/status(id=${p.id})}" method="post" class="inline">
+                                <input type="hidden" name="status" value="HIDDEN">
+                                <button type="submit"
+                                        class="rounded-lg bg-slate-100 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-200">
+                                    Ẩn tin
+                                </button>
+                            </form>
+                            <form th:if="${p.status.name() == 'HIDDEN'}"
+                                  th:action="@{/agent/properties/{id}/status(id=${p.id})}" method="post" class="inline">
+                                <input type="hidden" name="status" value="PENDING">
+                                <button type="submit"
+                                        class="rounded-lg bg-amber-50 px-2.5 py-1.5 text-xs font-medium text-amber-700 hover:bg-amber-100">
+                                    Đăng lại
+                                </button>
+                            </form>
+                            <form th:action="@{/agent/properties/{id}/delete(id=${p.id})}" method="post" class="inline"
+                                  onsubmit="return confirm('Bạn có chắc chắn muốn xóa tin đăng này?');">
+                                <button type="submit"
+                                        class="rounded-lg bg-rose-50 px-2.5 py-1.5 text-xs font-medium text-rose-700 hover:bg-rose-100">
+                                    Xóa
+                                </button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Pagination -->
+        <div th:if="${properties.totalPages > 1}" class="border-t border-slate-200 px-5 py-3.5 flex items-center justify-between text-sm">
+            <span class="text-slate-500">
+                Trang <strong th:text="${properties.number + 1}">1</strong> / <span th:text="${properties.totalPages}">1</span>
+            </span>
+            <div class="flex gap-2">
+                <a th:if="${properties.hasPrevious()}" th:href="@{/agent/properties(page=${properties.number - 1})}"
+                   class="rounded-lg border border-slate-300 px-3 py-1.5 hover:bg-slate-50">Trước</a>
+                <a th:if="${properties.hasNext()}" th:href="@{/agent/properties(page=${properties.number + 1})}"
+                   class="rounded-lg border border-slate-300 px-3 py-1.5 hover:bg-slate-50">Sau</a>
+            </div>
+        </div>
+    </div>
+</section>
+</body>
+</html>

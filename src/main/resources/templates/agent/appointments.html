@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="vi"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head>
+    <title>Quản lý lịch hẹn khách đặt</title>
+</head>
+<body>
+<section layout:fragment="content" class="max-w-7xl mx-auto py-8 px-4 sm:px-6 lg:px-8">
+    <div class="flex items-center justify-between mb-6">
+        <div>
+            <h1 class="text-2xl font-bold text-slate-900">Lịch hẹn xem nhà từ khách hàng</h1>
+            <p class="text-sm text-slate-500 mt-1">Xác nhận, hoàn thành hoặc hủy lịch hẹn cho các tin đăng của bạn</p>
+        </div>
+        <a th:href="@{/agent/properties}" class="rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">
+            &larr; Tin đăng của tôi
+        </a>
+    </div>
+
+    <div th:if="${appointments.isEmpty()}" class="bg-white rounded-2xl border border-slate-200 p-14 text-center text-slate-500">
+        Chưa có khách hàng nào đặt lịch xem các bất động sản của bạn.
+    </div>
+
+    <div th:unless="${appointments.isEmpty()}" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="overflow-x-auto">
+            <table class="min-w-full divide-y divide-slate-200 text-sm">
+                <thead class="bg-slate-50 text-slate-600 text-xs uppercase">
+                <tr>
+                    <th class="px-5 py-3.5 text-left font-semibold">Bất động sản</th>
+                    <th class="px-4 py-3.5 text-left font-semibold">Khách hàng</th>
+                    <th class="px-4 py-3.5 text-left font-semibold">Thời gian &amp; Ghi chú</th>
+                    <th class="px-4 py-3.5 text-left font-semibold">Trạng thái</th>
+                    <th class="px-5 py-3.5 text-right font-semibold">Xử lý</th>
+                </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                <tr th:each="ap : ${appointments}" class="hover:bg-slate-50/70">
+                    <td class="px-5 py-4">
+                        <a th:href="@{/properties/{id}(id=${ap.property.id})}"
+                           class="font-semibold text-slate-900 hover:text-teal-700 line-clamp-2"
+                           th:text="${ap.property.title}">Tiêu đề</a>
+                    </td>
+                    <td class="px-4 py-4">
+                        <div class="font-medium text-slate-900" th:text="${ap.buyer.fullName}">Khách hàng</div>
+                        <div class="text-xs text-slate-500" th:text="${ap.buyer.phone ?: ap.buyer.email}">0912345678</div>
+                    </td>
+                    <td class="px-4 py-4">
+                        <div class="font-semibold text-slate-800"
+                             th:text="${#temporals.format(ap.appointmentTime, 'dd/MM/yyyy HH:mm')}">01/01/2026</div>
+                        <div th:if="${ap.note != null}" class="text-xs text-slate-500 mt-0.5 max-w-xs" th:text="${ap.note}">Ghi chú</div>
+                    </td>
+                    <td class="px-4 py-4 whitespace-nowrap">
+                        <span th:switch="${ap.status.name()}">
+                            <span th:case="'PENDING'" class="inline-flex rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-800">Chờ xác nhận</span>
+                            <span th:case="'CONFIRMED'" class="inline-flex rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-800">Đã xác nhận</span>
+                            <span th:case="'COMPLETED'" class="inline-flex rounded-full bg-indigo-100 px-2.5 py-0.5 text-xs font-semibold text-indigo-800">Hoàn thành</span>
+                            <span th:case="*" class="inline-flex rounded-full bg-rose-100 px-2.5 py-0.5 text-xs font-semibold text-rose-800">Đã hủy</span>
+                        </span>
+                    </td>
+                    <td class="px-5 py-4 text-right whitespace-nowrap">
+                        <div class="inline-flex gap-1.5">
+                            <form th:if="${ap.status.name() == 'PENDING'}"
+                                  th:action="@{/agent/appointments/{id}/status(id=${ap.id})}" method="post" class="inline">
+                                <input type="hidden" name="status" value="CONFIRMED">
+                                <button type="submit" class="rounded-lg bg-emerald-600 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700">
+                                    Xác nhận
+                                </button>
+                            </form>
+                            <form th:if="${ap.status.name() == 'CONFIRMED'}"
+                                  th:action="@{/agent/appointments/{id}/status(id=${ap.id})}" method="post" class="inline">
+                                <input type="hidden" name="status" value="COMPLETED">
+                                <button type="submit" class="rounded-lg bg-indigo-600 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700">
+                                    Hoàn thành
+                                </button>
+                            </form>
+                            <form th:if="${ap.status.name() == 'PENDING' or ap.status.name() == 'CONFIRMED'}"
+                                  th:action="@{/agent/appointments/{id}/status(id=${ap.id})}" method="post" class="inline">
+                                <input type="hidden" name="status" value="CANCELLED">
+                                <button type="submit" class="rounded-lg bg-rose-50 px-2.5 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-100">
+                                    Hủy
+                                </button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</section>
+</body>
+</html>

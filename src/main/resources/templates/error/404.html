@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="vi"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head>
+    <title>404 - Không tìm thấy trang</title>
+</head>
+<body>
+<section layout:fragment="content" class="max-w-xl mx-auto py-20 px-4 text-center">
+    <div class="inline-flex h-16 w-16 items-center justify-center rounded-2xl bg-slate-200 text-slate-800 font-extrabold text-2xl mb-4">404</div>
+    <h1 class="text-2xl font-bold text-slate-900">Không tìm thấy nội dung</h1>
+    <p class="mt-2 text-sm text-slate-600"
+       th:text="${errorMessage ?: 'Trang hoặc bất động sản bạn đang tìm kiếm không tồn tại hoặc đã bị gỡ bỏ.'}">
+        Không tìm thấy nội dung.
+    </p>
+    <div class="mt-6 flex items-center justify-center gap-3">
+        <a th:href="@{/}" class="rounded-xl bg-slate-900 px-5 py-2.5 text-sm font-semibold text-white hover:bg-slate-800">Về trang chủ</a>
+        <a th:href="@{/properties}" class="rounded-xl border border-slate-300 bg-white px-5 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50">Tìm bất động sản</a>
+    </div>
+</section>
+</body>
+</html>

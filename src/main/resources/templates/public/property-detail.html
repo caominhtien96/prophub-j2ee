@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="vi"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      layout:decorate="~{layout/main}">
+<head>
+    <title th:text="${property.title}">Chi tiết bất động sản</title>
+    <th:block layout:fragment="head-extra">
+        <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+    </th:block>
+</head>
+<body>
+<section layout:fragment="content" class="max-w-7xl mx-auto py-8 px-4 sm:px-6 lg:px-8" x-data="{ reportOpen: false }">
+    <!-- Breadcrumb -->
+    <nav class="text-xs text-slate-500 mb-4 flex items-center gap-2">
+        <a th:href="@{/}" class="hover:text-teal-600">Trang chủ</a>
+        <span>/</span>
+        <a th:href="@{/properties}" class="hover:text-teal-600">Bất động sản</a>
+        <span>/</span>
+        <span class="text-slate-700 font-medium truncate" th:text="${property.title}">Chi tiết</span>
+    </nav>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+        <!-- Left column -->
+        <div class="lg:col-span-8 space-y-6">
+            <!-- Image gallery -->
+            <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm"
+                 x-data="{ activeImg: 0 }">
+                <div class="aspect-[16/10] bg-slate-100 relative overflow-hidden">
+                    <th:block th:if="${!property.images.isEmpty()}">
+                        <img th:each="img, stat : ${property.images}"
+                             x-show="activeImg === [[${stat.index}]]"
+                             th:src="${img.imageUrl}" th:alt="${property.title}"
+                             class="h-full w-full object-cover">
+                    </th:block>
+                    <img th:if="${property.images.isEmpty()}"
+                         th:src="${property.primaryImageUrl}" th:alt="${property.title}"
+                         class="h-full w-full object-cover">
+
+                    <div class="absolute top-4 left-4 flex gap-2">
+                        <span class="rounded-lg bg-slate-900/90 px-3 py-1 text-xs font-semibold text-white"
+                              th:text="${property.listingType.displayName}">Mua bán</span>
+                        <span class="rounded-lg bg-white/95 px-3 py-1 text-xs font-semibold text-slate-800"
+                              th:text="${property.category.name}">Căn hộ</span>
+                    </div>
+                </div>
+
+                <div th:if="${property.images.size() > 1}" class="p-3 flex gap-2 overflow-x-auto bg-slate-50 border-t border-slate-100">
+                    <button type="button"
+                            th:each="img, stat : ${property.images}"
+                            @click="activeImg = [[${stat.index}]]"
+                            :class="activeImg === [[${stat.index}]] ? 'ring-2 ring-teal-500' : 'opacity-75 hover:opacity-100'"
+                            class="h-16 w-24 rounded-lg overflow-hidden flex-shrink-0 transition">
+                        <img th:src="${img.imageUrl}" alt="Thumbnail" class="h-full w-full object-cover">
+                    </button>
+                </div>
+            </div>
+
+            <!-- Title & Key Metrics -->
+            <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+                <div class="flex flex-wrap items-start justify-between gap-4">
+                    <div>
+                        <h1 class="text-2xl font-bold text-slate-900 leading-snug" th:text="${property.title}">Tiêu đề</h1>
+                        <p class="mt-2 text-sm text-slate-600"
+                           th:text="${property.address + (property.ward != null and !property.ward.isBlank() ? ', ' + property.ward : '') + ', ' + property.district + ', ' + property.city}">
+                            Địa chỉ
+                        </p>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <form sec:authorize="isAuthenticated()" th:action="@{/favorites/toggle/{id}(id=${property.id})}" method="post">
+                            <button type="submit"
+                                    th:classappend="${isFavorited} ? 'bg-rose-50 border-rose-300 text-rose-700' : 'bg-white border-slate-300 text-slate-700 hover:bg-slate-50'"
+                                    class="inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-sm font-medium transition">
+                                <span th:text="${isFavorited} ? '♥ Đã lưu' : '♡ Lưu tin'">♡ Lưu tin</span>
+                            </button>
+                        </form>
+                        <button sec:authorize="isAuthenticated()" type="button" @click="reportOpen = true"
+                                class="rounded-xl border border-slate-300 px-3.5 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50 transition">
+                            Báo cáo tin
+                        </button>
+                    </div>
+                </div>
+
+                <div class="mt-6 grid grid-cols-2 sm:grid-cols-4 gap-4 py-4 border-y border-slate-100">
+                    <div>
+                        <div class="text-xs text-slate-500">Mức giá</div>
+                        <div class="text-lg font-bold text-teal-700 mt-0.5"
+                             th:text="${@formatUtil.formatPrice(property.price, property.listingType)}">5.2 tỷ</div>
+                        <div class="text-xs text-slate-400"
+                             th:text="${@formatUtil.formatPricePerSqm(property.price, property.area)}">63 triệu/m²</div>
+                    </div>
+                    <div>
+                        <div class="text-xs text-slate-500">Diện tích</div>
+                        <div class="text-lg font-bold text-slate-900 mt-0.5" th:text="${property.area + ' m²'}">82.5 m²</div>
+                    </div>
+                    <div>
+                        <div class="text-xs text-slate-500">Phòng ngủ / WC</div>
+                        <div class="text-lg font-bold text-slate-900 mt-0.5"
+                             th:text="${(property.bedrooms ?: 0) + ' PN · ' + (property.bathrooms ?: 0) + ' WC'}">2 PN · 2 WC</div>
+                    </div>
+                    <div>
+                        <div class="text-xs text-slate-500">Pháp lý</div>
+                        <div class="text-sm font-semibold text-slate-800 mt-1"
+                             th:text="${property.legalStatus != null and !property.legalStatus.isBlank() ? property.legalStatus : 'Đang cập nhật'}">Sổ hồng</div>
+                    </div>
+                </div>
+
+                <div class="mt-5">
+                    <h2 class="text-base font-bold text-slate-900 mb-2">Mô tả chi tiết</h2>
+                    <p class="text-sm text-slate-700 leading-relaxed whitespace-pre-line" th:text="${property.description}">Mô tả</p>
+                </div>
+
+                <div class="mt-5 pt-4 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+                    <span>Mã tin: #<strong th:text="${property.id}">1</strong></span>
+                    <span>Lượt xem: <strong th:text="${property.viewsCount}">0</strong></span>
+                </div>
+            </div>
+
+            <!-- Leaflet Map -->
+            <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm"
+                 th:if="${property.latitude != null and property.longitude != null}">
+                <h2 class="text-base font-bold text-slate-900 mb-3">Vị trí trên bản đồ</h2>
+                <div id="detailMap" class="h-80 w-full rounded-xl border border-slate-200 overflow-hidden"></div>
+            </div>
+
+            <!-- Mortgage / Loan Calculator Widget (Pure JS) -->
+            <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm"
+                 th:if="${property.listingType.name() == 'SALE'}">
+                <h2 class="text-base font-bold text-slate-900 mb-1">Công cụ ước tính khoản vay mua nhà</h2>
+                <p class="text-xs text-slate-500 mb-4">Tính nhanh số tiền trả góp hàng tháng theo dư nợ giảm dần / cố định (ước tính)</p>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div>
+                        <label class="block text-xs font-medium text-slate-600 mb-1">Tỷ lệ vay (%): <strong id="loanPercentLabel">70%</strong></label>
+                        <input id="loanPercent" type="range" min="10" max="85" value="70" class="w-full accent-teal-600">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-600 mb-1">Thời hạn vay (năm): <strong id="loanYearsLabel">20 năm</strong></label>
+                        <input id="loanYears" type="range" min="5" max="35" value="20" class="w-full accent-teal-600">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-600 mb-1">Lãi suất (%/năm)</label>
+                        <input id="loanRate" type="number" step="0.1" min="1" max="20" value="8.5"
+                               class="w-full rounded-xl border border-slate-300 px-3 py-1.5 text-sm">
+                    </div>
+                </div>
+
+                <div class="mt-4 grid grid-cols-1 sm:grid-cols-3 gap-3 rounded-xl bg-slate-50 p-4 border border-slate-200 text-sm">
+                    <div>
+                        <div class="text-xs text-slate-500">Số tiền cần vay</div>
+                        <div id="loanPrincipal" class="font-bold text-slate-900 mt-0.5">--</div>
+                    </div>
+                    <div>
+                        <div class="text-xs text-slate-500">Trả góp hàng tháng (ước tính)</div>
+                        <div id="loanMonthly" class="font-bold text-teal-700 text-base mt-0.5">--</div>
+                    </div>
+                    <div>
+                        <div class="text-xs text-slate-500">Tổng lãi dự kiến</div>
+                        <div id="loanTotalInterest" class="font-bold text-amber-700 mt-0.5">--</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right column: Contact & Appointment -->
+        <div class="lg:col-span-4 space-y-6">
+            <!-- Owner / Agent Card -->
+            <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+                <h2 class="text-sm font-semibold text-slate-500 uppercase tracking-wider mb-4">Thông tin liên hệ</h2>
+                <div class="flex items-center gap-3.5">
+                    <div class="h-12 w-12 rounded-full bg-slate-900 text-teal-400 flex items-center justify-center font-bold text-lg"
+                         th:text="${#strings.substring(property.owner.fullName, 0, 1).toUpperCase()}">A</div>
+                    <div>
+                        <div class="font-bold text-slate-900" th:text="${property.owner.fullName}">Môi giới</div>
+                        <div class="text-xs text-slate-500" th:text="${property.owner.role.displayName}">Môi giới</div>
+                    </div>
+                </div>
+                <div class="mt-4 space-y-2 text-sm">
+                    <a th:if="${property.owner.phone != null}"
+                       th:href="'tel:' + ${property.owner.phone}"
+                       class="block w-full text-center rounded-xl bg-teal-600 px-4 py-2.5 font-semibold text-white hover:bg-teal-700 transition shadow-sm"
+                       th:text="'Gọi ngay: ' + ${property.owner.phone}">Gọi ngay</a>
+                    <div class="rounded-xl bg-slate-50 border border-slate-200 px-3.5 py-2 text-xs text-slate-600 text-center"
+                         th:text="${property.owner.email}">agent@prophub.vn</div>
+                </div>
+            </div>
+
+            <!-- Book Appointment Form -->
+            <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+                <h2 class="text-base font-bold text-slate-900 mb-1">Đặt lịch xem nhà trực tiếp</h2>
+                <p class="text-xs text-slate-500 mb-4">Chọn thời gian thuận tiện để môi giới sắp xếp dẫn xem</p>
+
+                <div sec:authorize="isAnonymous()" class="rounded-xl bg-slate-50 border border-slate-200 p-4 text-center">
+                    <p class="text-sm text-slate-600 mb-3">Vui lòng đăng nhập để đặt lịch xem bất động sản này.</p>
+                    <a th:href="@{/login}"
+                       class="inline-flex rounded-xl bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800">
+                        Đăng nhập ngay
+                    </a>
+                </div>
+
+                <form sec:authorize="isAuthenticated()"
+                      th:action="@{/appointments/property/{id}(id=${property.id})}"
+                      th:object="${appointmentRequest}"
+                      method="post"
+                      class="space-y-4">
+                    <div>
+                        <label class="block text-xs font-medium text-slate-700 mb-1">Ngày &amp; giờ xem nhà *</label>
+                        <input type="datetime-local" th:field="*{appointmentTime}" required
+                               class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-teal-500 outline-none">
+                        <p th:if="${#fields.hasErrors('appointmentTime')}" th:errors="*{appointmentTime}" class="mt-1 text-xs text-rose-600"></p>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-700 mb-1">Ghi chú cho môi giới</label>
+                        <textarea rows="3" th:field="*{note}" placeholder="VD: Tôi muốn xem nhà vào buổi sáng và trao đổi thêm về pháp lý..."
+                                  class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-teal-500 outline-none"></textarea>
+                    </div>
+                    <button type="submit"
+                            class="w-full rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white hover:bg-slate-800 transition shadow-sm">
+                        Gửi yêu cầu đặt lịch
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Report Modal -->
+    <div x-show="reportOpen" x-transition
+         class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4"
+         style="display: none;">
+        <div @click.away="reportOpen = false" class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-lg font-bold text-slate-900">Báo cáo tin vi phạm</h3>
+                <button type="button" @click="reportOpen = false" class="text-slate-400 hover:text-slate-700 text-xl">&times;</button>
+            </div>
+            <form th:action="@{/reports/property/{id}(id=${property.id})}" th:object="${reportRequest}" method="post" class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">Lý do báo cáo *</label>
+                    <textarea rows="4" th:field="*{reason}" required minlength="10"
+                              placeholder="Mô tả dấu hiệu tin ảo, sai giá, hình ảnh không đúng thực tế..."
+                              class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-teal-500 outline-none"></textarea>
+                </div>
+                <div class="flex justify-end gap-2">
+                    <button type="button" @click="reportOpen = false"
+                            class="rounded-xl border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700">Hủy</button>
+                    <button type="submit"
+                            class="rounded-xl bg-rose-600 px-4 py-2 text-sm font-semibold text-white hover:bg-rose-700">Gửi báo cáo</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</section>
+
+<th:block layout:fragment="scripts-extra">
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script th:inline="javascript">
+        document.addEventListener('DOMContentLoaded', function () {
+            // Detail Map
+            const lat = /*[[${property.latitude}]]*/ null;
+            const lng = /*[[${property.longitude}]]*/ null;
+            const title = /*[[${property.title}]]*/ '';
+            if (lat !== null && lng !== null && document.getElementById('detailMap')) {
+                const map = L.map('detailMap').setView([lat, lng], 15);
+                L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                    attribution: '&copy; OpenStreetMap contributors'
+                }).addTo(map);
+                L.marker([lat, lng]).addTo(map).bindPopup(`<strong>${title}</strong>`).openPopup();
+            }
+
+            // Loan Calculator
+            const propertyPrice = /*[[${property.price}]]*/ 0;
+            const percentEl = document.getElementById('loanPercent');
+            const yearsEl = document.getElementById('loanYears');
+            const rateEl = document.getElementById('loanRate');
+
+            function formatVnd(amount) {
+                if (amount >= 1e9) return (amount / 1e9).toFixed(2).replace(/\.00$/, '') + ' tỷ đ';
+                if (amount >= 1e6) return (amount / 1e6).toFixed(1).replace(/\.0$/, '') + ' triệu đ';
+                return Math.round(amount).toLocaleString('vi-VN') + ' đ';
+            }
+
+            function calcLoan() {
+                if (!percentEl || !yearsEl || !rateEl) return;
+                const pct = parseFloat(percentEl.value);
+                const years = parseInt(yearsEl.value, 10);
+                const annualRate = parseFloat(rateEl.value) || 0;
+
+                document.getElementById('loanPercentLabel').textContent = pct + '%';
+                document.getElementById('loanYearsLabel').textContent = years + ' năm';
+
+                const principal = propertyPrice * (pct / 100);
+                const months = years * 12;
+                const monthlyRate = (annualRate / 100) / 12;
+
+                let monthlyPayment;
+                if (monthlyRate === 0) {
+                    monthlyPayment = principal / months;
+                } else {
+                    const factor = Math.pow(1 + monthlyRate, months);
+                    monthlyPayment = principal * (monthlyRate * factor) / (factor - 1);
+                }
+                const totalInterest = (monthlyPayment * months) - principal;
+
+                document.getElementById('loanPrincipal').textContent = formatVnd(principal);
+                document.getElementById('loanMonthly').textContent = formatVnd(monthlyPayment) + '/tháng';
+                document.getElementById('loanTotalInterest').textContent = formatVnd(Math.max(0, totalInterest));
+            }
+
+            if (percentEl) {
+                [percentEl, yearsEl, rateEl].forEach(el => el.addEventListener('input', calcLoan));
+                calcLoan();
+            }
+        });
+    </script>
+</th:block>
+</body>
+</html>

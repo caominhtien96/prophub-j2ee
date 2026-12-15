@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="vi"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head>
+    <title>403 - Không có quyền truy cập</title>
+</head>
+<body>
+<section layout:fragment="content" class="max-w-xl mx-auto py-20 px-4 text-center">
+    <div class="inline-flex h-16 w-16 items-center justify-center rounded-2xl bg-amber-100 text-amber-700 font-extrabold text-2xl mb-4">403</div>
+    <h1 class="text-2xl font-bold text-slate-900">Không có quyền truy cập</h1>
+    <p class="mt-2 text-sm text-slate-600"
+       th:text="${errorMessage ?: 'Tài khoản của bạn không có quyền thực hiện thao tác hoặc truy cập trang này.'}">
+        Không có quyền truy cập.
+    </p>
+    <a th:href="@{/}" class="mt-6 inline-flex rounded-xl bg-slate-900 px-5 py-2.5 text-sm font-semibold text-white hover:bg-slate-800">
+        Về trang chủ
+    </a>
+</section>
+</body>
+</html>

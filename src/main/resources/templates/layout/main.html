@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="vi"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title layout:title-pattern="$CONTENT_TITLE | PropHub">PropHub - Nền tảng Bất động sản</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Be Vietnam Pro"', 'system-ui', 'sans-serif'],
+                    },
+                    colors: {
+                        navy: {
+                            800: '#1e293b',
+                            900: '#0f172a',
+                            950: '#020617',
+                        },
+                        brand: {
+                            50: '#f0fdfa',
+                            100: '#ccfbf1',
+                            500: '#14b8a6',
+                            600: '#0d9488',
+                            700: '#0f766e',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+    <th:block layout:fragment="head-extra"></th:block>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans min-h-screen flex flex-col antialiased">
+
+<div th:replace="~{fragments/header :: header}"></div>
+
+<!-- Flash messages -->
+<div class="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 mt-4" th:if="${successMessage != null or errorMessage != null}">
+    <div th:if="${successMessage}"
+         class="flex items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800 shadow-sm">
+        <span th:text="${successMessage}">Thành công</span>
+        <button type="button" onclick="this.parentElement.remove()" class="text-emerald-600 hover:text-emerald-900 font-semibold">&times;</button>
+    </div>
+    <div th:if="${errorMessage}"
+         class="flex items-center justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800 shadow-sm mt-2">
+        <span th:text="${errorMessage}">Có lỗi xảy ra</span>
+        <button type="button" onclick="this.parentElement.remove()" class="text-rose-600 hover:text-rose-900 font-semibold">&times;</button>
+    </div>
+</div>
+
+<main class="flex-1" layout:fragment="content"></main>
+
+<div th:replace="~{fragments/footer :: footer}"></div>
+
+<th:block layout:fragment="scripts-extra"></th:block>
+</body>
+</html>

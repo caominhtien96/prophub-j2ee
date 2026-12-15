@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="vi"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head>
+    <title>Tìm kiếm bất động sản</title>
+    <th:block layout:fragment="head-extra">
+        <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+    </th:block>
+</head>
+<body>
+<section layout:fragment="content" class="max-w-7xl mx-auto py-8 px-4 sm:px-6 lg:px-8" x-data="{ showMap: false }">
+    <!-- Filter Panel -->
+    <form th:action="@{/properties}" th:object="${criteria}" method="get"
+          class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 mb-6 space-y-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+            <div class="lg:col-span-2">
+                <label class="block text-xs font-medium text-slate-600 mb-1">Từ khóa</label>
+                <input type="text" th:field="*{keyword}" placeholder="Tiêu đề, địa chỉ, dự án..."
+                       class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-teal-500 outline-none">
+            </div>
+            <div>
+                <label class="block text-xs font-medium text-slate-600 mb-1">Hình thức</label>
+                <select th:field="*{listingType}" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white">
+                    <option value="">Tất cả</option>
+                    <option th:each="item : ${listingTypes}" th:value="${item}" th:text="${item.displayName}">Mua bán</option>
+                </select>
+            </div>
+            <div>
+                <label class="block text-xs font-medium text-slate-600 mb-1">Danh mục</label>
+                <select th:field="*{categoryId}" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white">
+                    <option value="">Tất cả loại hình</option>
+                    <option th:each="cat : ${categories}" th:value="${cat.id}" th:text="${cat.name}">Căn hộ</option>
+                </select>
+            </div>
+            <div>
+                <label class="block text-xs font-medium text-slate-600 mb-1">Tỉnh / Thành phố</label>
+                <select th:field="*{city}" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white">
+                    <option value="">Tất cả khu vực</option>
+                    <option th:each="c : ${cities}" th:value="${c}" th:text="${c}">TP. Hồ Chí Minh</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+            <div>
+                <label class="block text-xs font-medium text-slate-600 mb-1">Quận / Huyện</label>
+                <input type="text" th:field="*{district}" placeholder="VD: Cầu Giấy"
+                       class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
+            </div>
+            <div>
+                <label class="block text-xs font-medium text-slate-600 mb-1">Giá từ (VNĐ)</label>
+                <input type="number" step="1000000" th:field="*{minPrice}" placeholder="0"
+                       class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
+            </div>
+            <div>
+                <label class="block text-xs font-medium text-slate-600 mb-1">Giá đến (VNĐ)</label>
+                <input type="number" step="1000000" th:field="*{maxPrice}" placeholder="Tối đa"
+                       class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
+            </div>
+            <div>
+                <label class="block text-xs font-medium text-slate-600 mb-1">Diện tích từ (m²)</label>
+                <input type="number" th:field="*{minArea}" placeholder="0"
+                       class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
+            </div>
+            <div>
+                <label class="block text-xs font-medium text-slate-600 mb-1">Phòng ngủ từ</label>
+                <select th:field="*{minBedrooms}" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white">
+                    <option value="">Bất kỳ</option>
+                    <option value="1">1+ PN</option>
+                    <option value="2">2+ PN</option>
+                    <option value="3">3+ PN</option>
+                    <option value="4">4+ PN</option>
+                </select>
+            </div>
+            <div>
+                <label class="block text-xs font-medium text-slate-600 mb-1">Sắp xếp</label>
+                <select th:field="*{sort}" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white">
+                    <option value="newest">Mới nhất</option>
+                    <option value="price_asc">Giá tăng dần</option>
+                    <option value="price_desc">Giá giảm dần</option>
+                    <option value="area_desc">Diện tích lớn nhất</option>
+                    <option value="views">Xem nhiều nhất</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-100">
+            <div class="text-sm text-slate-600">
+                Tìm thấy <strong class="text-slate-900" th:text="${properties.totalElements}">0</strong> bất động sản phù hợp
+            </div>
+            <div class="flex items-center gap-2">
+                <button type="button" @click="showMap = !showMap; $nextTick(() => window.refreshSearchMap && window.refreshSearchMap())"
+                        class="rounded-xl border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 transition">
+                    <span x-text="showMap ? 'Ẩn bản đồ' : 'Xem trên bản đồ'">Xem trên bản đồ</span>
+                </button>
+                <a th:href="@{/properties}"
+                   class="rounded-xl border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 transition">
+                    Đặt lại
+                </a>
+                <button type="submit"
+                        class="rounded-xl bg-teal-600 px-5 py-2 text-sm font-semibold text-white hover:bg-teal-700 transition shadow-sm">
+                    Áp dụng bộ lọc
+                </button>
+            </div>
+        </div>
+    </form>
+
+    <!-- Collapsible Search Map -->
+    <div x-show="showMap" x-transition class="mb-6 bg-white rounded-2xl border border-slate-200 p-4 shadow-sm" style="display: none;">
+        <div id="searchMap" class="h-80 w-full rounded-xl overflow-hidden"></div>
+    </div>
+
+    <!-- Empty state -->
+    <div th:if="${properties.isEmpty()}" class="bg-white rounded-2xl border border-slate-200 p-14 text-center">
+        <p class="text-lg font-semibold text-slate-800">Không tìm thấy bất động sản nào phù hợp</p>
+        <p class="text-sm text-slate-500 mt-1">Hãy thử mở rộng khoảng giá, khu vực hoặc xóa bớt điều kiện lọc.</p>
+        <a th:href="@{/properties}"
+           class="mt-5 inline-flex rounded-xl bg-slate-900 px-5 py-2.5 text-sm font-semibold text-white hover:bg-slate-800 transition">
+            Xem tất cả tin đăng
+        </a>
+    </div>
+
+    <!-- Results grid -->
+    <div th:unless="${properties.isEmpty()}" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+        <th:block th:each="p : ${properties.content}">
+            <div th:replace="~{fragments/property-card :: card(${p}, ${favoriteIds})}"></div>
+        </th:block>
+    </div>
+
+    <!-- Pagination -->
+    <div th:if="${properties.totalPages > 1}" class="mt-8 flex items-center justify-center gap-2">
+        <a th:if="${properties.hasPrevious()}"
+           th:href="@{/properties(page=${properties.number - 1}, keyword=${criteria.keyword}, listingType=${criteria.listingType}, categoryId=${criteria.categoryId}, city=${criteria.city}, district=${criteria.district}, minPrice=${criteria.minPrice}, maxPrice=${criteria.maxPrice}, minArea=${criteria.minArea}, maxArea=${criteria.maxArea}, minBedrooms=${criteria.minBedrooms}, sort=${criteria.sort})}"
+           class="rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">
+            &larr; Trang trước
+        </a>
+        <span class="px-4 py-2 text-sm text-slate-600">
+            Trang <strong th:text="${properties.number + 1}">1</strong> / <span th:text="${properties.totalPages}">1</span>
+        </span>
+        <a th:if="${properties.hasNext()}"
+           th:href="@{/properties(page=${properties.number + 1}, keyword=${criteria.keyword}, listingType=${criteria.listingType}, categoryId=${criteria.categoryId}, city=${criteria.city}, district=${criteria.district}, minPrice=${criteria.minPrice}, maxPrice=${criteria.maxPrice}, minArea=${criteria.minArea}, maxArea=${criteria.maxArea}, minBedrooms=${criteria.minBedrooms}, sort=${criteria.sort})}"
+           class="rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">
+            Trang sau &rarr;
+        </a>
+    </div>
+</section>
+
+<th:block layout:fragment="scripts-extra">
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script th:inline="javascript">
+        const searchMapPoints = /*[[${mapPoints}]]*/ [];
+        let searchMap = null;
+
+        window.refreshSearchMap = function () {
+            if (!searchMap) {
+                const center = searchMapPoints.length > 0
+                    ? [searchMapPoints[0].lat, searchMapPoints[0].lng]
+                    : [16.0544, 107.2];
+                searchMap = L.map('searchMap').setView(center, searchMapPoints.length > 0 ? 11 : 6);
+                L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                    attribution: '&copy; OpenStreetMap contributors'
+                }).addTo(searchMap);
+
+                const bounds = [];
+                searchMapPoints.forEach(p => {
+                    bounds.push([p.lat, p.lng]);
+                    L.marker([p.lat, p.lng]).addTo(searchMap).bindPopup(`
+                        <div style="min-width:180px">
+                            <div style="font-weight:700;color:#0f766e;">${p.price}</div>
+                            <div style="font-weight:600;font-size:13px;margin:2px 0;">${p.title}</div>
+                            <a href="/properties/${p.id}" style="font-size:12px;color:#0d9488;font-weight:600;">Xem chi tiết &rarr;</a>
+                        </div>
+                    `);
+                });
+                if (bounds.length > 1) {
+                    searchMap.fitBounds(bounds, { padding: [30, 30] });
+                }
+            }
+            setTimeout(() => searchMap.invalidateSize(), 120);
+        };
+    </script>
+</th:block>
+</body>
+</html>

@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="vi"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head>
+    <title>Danh sách yêu thích</title>
+</head>
+<body>
+<section layout:fragment="content" class="max-w-7xl mx-auto py-8 px-4 sm:px-6 lg:px-8">
+    <div class="mb-6">
+        <h1 class="text-2xl font-bold text-slate-900">Bất động sản đã lưu</h1>
+        <p class="text-sm text-slate-500 mt-1">Theo dõi những tin đăng bạn đang quan tâm</p>
+    </div>
+
+    <div th:if="${favorites.isEmpty()}" class="bg-white rounded-2xl border border-slate-200 p-14 text-center">
+        <p class="text-lg font-semibold text-slate-800">Bạn chưa lưu tin bất động sản nào</p>
+        <p class="text-sm text-slate-500 mt-1">Nhấn vào biểu tượng trái tim trên bất kỳ tin nào để lưu lại xem sau.</p>
+        <a th:href="@{/properties}"
+           class="mt-5 inline-flex rounded-xl bg-teal-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-teal-700 transition">
+            Khám phá bất động sản
+        </a>
+    </div>
+
+    <div th:unless="${favorites.isEmpty()}" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+        <th:block th:each="fav : ${favorites}">
+            <div th:replace="~{fragments/property-card :: card(${fav.property}, ${favoriteIds})}"></div>
+        </th:block>
+    </div>
+</section>
+</body>
+</html>

@@ -1,0 +1,12 @@
+/* Custom utilities for PropHub */
+.leaflet-container {
+    font-family: "Be Vietnam Pro", system-ui, sans-serif;
+    z-index: 10;
+}
+
+.line-clamp-2 {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}

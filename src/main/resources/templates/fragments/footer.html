@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<body>
+<footer th:fragment="footer" class="mt-16 bg-slate-900 text-slate-300 border-t border-slate-800">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+            <div>
+                <div class="flex items-center gap-2 font-bold text-lg text-white mb-3">
+                    <span class="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-teal-500 text-slate-950 font-extrabold">P</span>
+                    <span>Prop<span class="text-teal-400">Hub</span></span>
+                </div>
+                <p class="text-sm text-slate-400 leading-relaxed">
+                    Nền tảng tìm kiếm, đăng tin, kiểm duyệt và đặt lịch xem bất động sản hiện đại. Đồ án học phần Phát triển ứng dụng với J2EE (Spring Boot).
+                </p>
+            </div>
+            <div>
+                <h3 class="text-sm font-semibold text-white uppercase tracking-wider mb-3">Khám phá</h3>
+                <ul class="space-y-2 text-sm">
+                    <li><a th:href="@{/properties(listingType='SALE')}" class="hover:text-teal-400 transition">Nhà đất bán</a></li>
+                    <li><a th:href="@{/properties(listingType='RENT')}" class="hover:text-teal-400 transition">Nhà đất cho thuê</a></li>
+                    <li><a th:href="@{/properties}" class="hover:text-teal-400 transition">Bản đồ bất động sản</a></li>
+                </ul>
+            </div>
+            <div>
+                <h3 class="text-sm font-semibold text-white uppercase tracking-wider mb-3">Hỗ trợ</h3>
+                <p class="text-sm text-slate-400">Hotline: 1900 1726</p>
+                <p class="text-sm text-slate-400 mt-1">Email: support@prophub.vn</p>
+                <p class="text-xs text-slate-500 mt-4">&copy; 2026 PropHub. All rights reserved.</p>
+            </div>
+        </div>
+    </div>
+</footer>
+</body>
+</html>

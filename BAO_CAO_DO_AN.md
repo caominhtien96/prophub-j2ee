@@ -37,7 +37,7 @@
 | Hạng mục | Thông tin chi tiết |
 | :--- | :--- |
 | **Tên sản phẩm** | PropHub — Nền tảng tìm kiếm, đăng tin và đặt lịch xem bất động sản |
-| **Kho mã nguồn (GitHub)** | [https://github.com/caominhtien96](https://github.com/caominhtien96) *(Cập nhật đường dẫn repository cụ thể khi đẩy mã nguồn)* |
+| **Kho mã nguồn (GitHub)** | [https://github.com/caominhtien96/prophub-j2ee](https://github.com/caominhtien96/prophub-j2ee) |
 | **Website trực tuyến** | Chưa triển khai lên máy chủ trực tuyến (hỗ trợ chạy cục bộ nhanh qua Docker Compose + Maven Wrapper và đã đóng gói sẵn `Dockerfile` multi-stage để triển khai lên Render / Railway / VPS) |
 | **Công nghệ cốt lõi** | Java 21, Spring Boot 3.4.5, Spring Data JPA, Spring Security 6, Thymeleaf, Tailwind CSS, Leaflet.js, Chart.js, MySQL 8.4 |
 | **Cổng chạy cục bộ** | Ứng dụng Web: `http://localhost:8080` \| Adminer (Quản trị MySQL): `http://localhost:8081` |

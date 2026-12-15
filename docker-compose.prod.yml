@@ -1,0 +1,66 @@
+services:
+  mysql:
+    image: mysql:8.4
+    container_name: prophub-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: ${DB_NAME:-prophub}
+      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD:-prophub123}
+      TZ: Asia/Ho_Chi_Minh
+    volumes:
+      - prophub_mysql_data:/var/lib/mysql
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-p${DB_PASSWORD:-prophub123}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  prophub-app:
+    build: .
+    container_name: prophub-app
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      PORT: 8080
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_NAME: ${DB_NAME:-prophub}
+      DB_USERNAME: ${DB_USERNAME:-root}
+      DB_PASSWORD: ${DB_PASSWORD:-prophub123}
+      SEED_ENABLED: ${SEED_ENABLED:-true}
+      SEED_DEFAULT_PASSWORD: ${SEED_DEFAULT_PASSWORD:-Nhom17@2026}
+      REMEMBER_ME_KEY: ${REMEMBER_ME_KEY:-prophub-prod-remember-me-change-me}
+      UPLOAD_DIR: /app/uploads
+      STORAGE_PROVIDER: ${STORAGE_PROVIDER:-local}
+      MAIL_ENABLED: ${MAIL_ENABLED:-false}
+      MAIL_HOST: ${MAIL_HOST:-}
+      MAIL_PORT: ${MAIL_PORT:-587}
+      MAIL_USERNAME: ${MAIL_USERNAME:-}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+      MAIL_FROM: ${MAIL_FROM:-no-reply@prophub.vn}
+    volumes:
+      - prophub_uploads:/app/uploads
+
+  tailscale:
+    image: tailscale/tailscale:latest
+    container_name: prophub-tailscale
+    hostname: ${TS_HOSTNAME:-prophub}
+    restart: unless-stopped
+    depends_on:
+      - prophub-app
+    environment:
+      TS_AUTHKEY: ${TS_AUTHKEY}
+      TS_STATE_DIR: /var/lib/tailscale
+      TS_SERVE_CONFIG: /config/serve.json
+      TS_USERSPACE: "true"
+    volumes:
+      - prophub_ts_state:/var/lib/tailscale
+      - ./tailscale/serve.json:/config/serve.json:ro
+
+volumes:
+  prophub_mysql_data:
+  prophub_uploads:
+  prophub_ts_state:
